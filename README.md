@@ -1,3 +1,31 @@
+# TradingAgents 中文智能投研桌面版
+
+这是基于 [Tauric Research / TradingAgents](https://github.com/TauricResearch/TradingAgents) v1.0.3 的二次开发，保留原项目来源、Apache-2.0 许可证和命令行实现。
+
+## 本分支新增
+
+- Apple Silicon Mac 原生 SwiftUI 桌面客户端，内置 TypeScript/Bun 后台，通过本机进程管道连接。
+- 中文研究与追问、歧义澄清、研究计划的确认／修改／取消、停止及会话历史。
+- 模型配置变更后的会话隔离，避免向新的模型接收方重发旧记录。
+- 不做实盘下单，不提供云同步。真实模型和数据源需由使用者自行配置与验证。
+
+## 从源码构建
+
+本仓库提供源码，不附带已编译应用、依赖目录或用户凭据。需要 Apple Silicon Mac、Xcode 命令行工具、Node.js 22+ 和 Bun。
+
+```sh
+npm ci --ignore-scripts
+bash desktop/build-mac.sh
+```
+
+构建产物位于 `desktop/dist/TradingAgents.app`。本机构建采用临时自签名，未经过 Apple 公证；不把它描述为已验证的跨机器发行包。
+
+详细功能、测试步骤与边界见 [桌面版说明](desktop/README.md)。[验收记录](desktop/验收.md) 是 2026-12-18 本机受控测试的历史记录，不代表真实模型或第三方数据源已连通。
+
+---
+
+## 上游项目原始说明
+
 <p align="center">
   <a href="https://tauric.ai/">
     <picture>

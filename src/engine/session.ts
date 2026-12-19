@@ -389,6 +389,11 @@ export class Session {
     return { id: turn.id, events, outcome, cancel: turn.cancel };
   }
 
+  /** Call after a turn outcome to tell durable commits from an unsaved answer. */
+  get saving(): boolean {
+    return Boolean(this.log) && !this.failed;
+  }
+
   async close(): Promise<void> {
     // Every write, those queued while waiting too (a copy started late catches up with one).
     for (let waited: Promise<void> | undefined; waited !== this.writes; ) {

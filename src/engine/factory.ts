@@ -45,6 +45,7 @@ type EngineSettings = {
   limits?: Limits;
   tauricKey?: string;
   version: string;
+  responseLanguage?: "zh-CN";
   /** The clock turns are dated by (tests fix it). */
   today?: Date;
   fetch?: typeof globalThis.fetch;
@@ -227,6 +228,7 @@ export function createEngine(settings: EngineSettings): Engine {
   const skills = offeredSkills(agents, catalog.skills);
   return new Engine({
     client,
+    ...(settings.responseLanguage ? { responseLanguage: settings.responseLanguage } : {}),
     route: routeOf(model),
     signUpNudge: Boolean(keyFix),
     registry,

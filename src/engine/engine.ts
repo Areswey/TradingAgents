@@ -41,6 +41,8 @@ import type { Memory } from "./memory.js";
 
 export type EngineOptions = {
   client: ModelClient;
+  /** Client-specific response and clarification language. Unset keeps the CLI prompt intact. */
+  responseLanguage?: "zh-CN";
   /** The model's route as a session remembers it. */
   route?: RouteName;
   /** Whether a call for data no source here serves brings the one-time sign-up nudge (true unless set). */
@@ -121,7 +123,7 @@ export type Turn = {
 };
 
 /** `mode`: how the user wants the question worked (`auto` unless given). */
-export type AskOptions = { signal?: AbortSignal; mode?: Mode };
+export type AskOptions = { signal?: AbortSignal; mode?: Mode; planOnly?: boolean };
 
 export class Engine {
   readonly session: string;
@@ -187,7 +189,8 @@ export class Engine {
     return this.options.client.replayKey;
   }
 
-  ask(question: string, { signal, mode = "auto" }: AskOptions = {}): Turn {
+  ask(question: string, { signal, mode = "auto", planOnly = false }: AskOptions = {}): Turn {
+    planOnly &&= mode === "plan";
     if (this.busy) throw new Error(message("run.busy"));
     this.busy = true;
     const turn = `t${++this.turns}`;
@@ -306,12 +309,14 @@ export class Engine {
         ...(main.hurriedSampling ? { hurriedSampling: main.hurriedSampling } : {}),
       },
     });
-    const memory = this.options.memory?.turnTools({
+    const memory = (!planOnly ? this.options.memory : undefined)?.turnTools({
       session: this.session,
       turn,
       emit: emitAside,
     });
-    const tools = [...runtime.tools(), ...(memory?.tools ?? [])];
+    const tools = [...runtime.tools(), ...(memory?.tools ?? [])].filter(({ name }) =>
+      !planOnly || ["update_plan", "ask_user", "use_skill"].includes(name),
+    );
     const data = new Set(registry.list().map((tool) => tool.name));
     // The main agent's context: its prompt, the skills it may load, the user's saved notes and the turn's dates.
     const specWith = (notes: string) => ({
@@ -324,10 +329,15 @@ export class Engine {
         notes,
         calendar,
         modeGuidance(mode),
+        this.options.responseLanguage === "zh-CN"
+          ? "Use Simplified Chinese for the user-facing answer, questions, and research plan. Keep original ticker codes and source names."
+          : undefined,
+        planOnly ? "Plan only, never research or use data tools yet. Ask if a symbol is unclear. If giving a plan, use a Markdown heading 研究计划 and a numbered list of steps, even when no structured plan tool is available." : undefined,
       ]
         .filter(Boolean)
         .join("\n\n"),
-      tools: [...main.tools, ...tools.map((tool) => tool.name).filter((name) => !data.has(name))],
+      tools: planOnly ? tools.map((tool) => tool.name)
+        : [...main.tools, ...tools.map((tool) => tool.name).filter((name) => !data.has(name))],
     });
     let before = this.history.length;
     // A summary replaces the history only if the turn that needed it finishes.
@@ -356,7 +366,7 @@ export class Engine {
             }
             // The user's notes, read within the question's time; without them when it runs out first.
             const notes = await untilAborted(
-              this.options.memory?.notesContext().catch(() => "") ?? Promise.resolve(""),
+              (!planOnly ? this.options.memory?.notesContext().catch(() => "") : undefined) ?? Promise.resolve(""),
               preparing,
               "",
             );

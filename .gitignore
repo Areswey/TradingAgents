@@ -4,3 +4,11 @@ coverage/
 *.log
 .env
 dist-bin/
+
+.DS_Store
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+.tradingagents/
